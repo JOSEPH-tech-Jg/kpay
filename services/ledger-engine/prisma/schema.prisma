@@ -1,0 +1,114 @@
+// Prisma schema for the immutable double-entry ledger.
+// Accounts, JournalEntries, Postings, Holds, Audits.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id            String    @id(default: uuid()) @db.Uuid
+  customerId    String    @db.Uuid
+  type          String
+  currency      String
+  balance       String    @default("0")        // minor units as string
+  reservedBalance String  @default("0")
+  status        String    @default("active")
+  kycLevel      String    @default("none")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  postings      Posting[]
+  holds         Hold[]
+
+  @@index([customerId])
+  @@index([currency])
+  @@index([status])
+}
+
+model JournalEntry {
+  id             String   @id(default: uuid()) @db.Uuid
+  reference      String   @unique
+  description    String
+  status         String   @default("pending")
+  currency       String
+  totalAmount    String   // minor units
+  postedAt       DateTime?
+  reversedAt     DateTime?
+  reversalReason String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  postings Posting[]
+
+  @@index([reference])
+  @@index([status])
+  @@index([currency])
+  @@index([createdAt])
+}
+
+model Posting {
+  id            String   @id(default: uuid()) @db.Uuid
+  journalEntry  JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  journalEntryId String  @db.Uuid
+  account       Account  @relation(fields: [accountId], references: [id])
+  accountId     String   @db.Uuid
+  direction     String   // debit | credit
+  amount        String   // minor units
+  currency      String
+  reference     String?
+  createdAt     DateTime @default(now())
+
+  @@index([journalEntryId])
+  @@index([accountId])
+  @@index([direction])
+}
+
+model Hold {
+  id            String   @id(default: uuid()) @db.Uuid
+  account       Account  @relation(fields: [accountId], references: [id])
+  accountId     String   @db.Uuid
+  journalEntry  JournalEntry? @relation(fields: [journalEntryId], references: [id])
+  journalEntryId String?   @db.Uuid
+  amount        String   // minor units
+  currency      String
+  status        String   @default("active") // active | released | forfeited | expired
+  reason        String
+  expiresAt     DateTime?
+  createdAt     DateTime @default(now())
+
+  @@index([accountId])
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id(default: uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model SettlementJob {
+  id          String   @id(default: uuid()) @db.Uuid
+  paymentId   String
+  rail        String
+  attempt     Int      @default(1)
+  maxAttempts Int      @default(5)
+  payload     Json
+  createdAt   DateTime @default(now())
+  processedAt DateTime?
+
+  @@index([paymentId])
+  @@index([rail])
+  @@index([createdAt])
+}

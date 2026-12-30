@@ -1,0 +1,12 @@
+# Dockerfile.ledger — Core double-entry settlement engine
+FROM node:20-alpine
+WORKDIR /app
+RUN apk add --no-cache python3 make g++
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
+RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile --filter @kpay/ledger-engine...
+COPY services/ledger-engine ./services/ledger-engine
+COPY packages ./packages
+RUN pnpm --filter @kpay/ledger-engine build
+ENV PORT=4001
+EXPOSE 4001
+CMD ["node", "services/ledger-engine/dist/index.js"]

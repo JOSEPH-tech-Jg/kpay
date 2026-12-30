@@ -1,0 +1,13 @@
+/* src/index.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --kpay-blue: 0 148 233;
+  }
+  body {
+    @apply bg-gray-50 text-gray-900;
+  }
+}

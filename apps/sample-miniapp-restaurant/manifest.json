@@ -1,0 +1,13 @@
+{
+  "appId": "miniapp.restaurant.demo",
+  "name": "Restaurant Order & Pay",
+  "version": "1.0.0",
+  "description": "Scan table QR, browse menu, order and pay with one tap via KPay.",
+  "author": "KPay Demo",
+  "entryUrl": "https://miniapp.kpay.example/restaurant",
+  "scopes": ["profile:read", "phone:read", "payments:write"],
+  "webhookUrl": "https://api.kpay.example/webhooks/miniapp/restaurant",
+  "permissions": { "payments:write": true, "profile:read": true },
+  "createdAt": "2024-01-01T00:00:00Z",
+  "updatedAt": "2024-01-01T00:00:00Z"
+}

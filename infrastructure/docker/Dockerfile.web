@@ -1,0 +1,12 @@
+# Dockerfile.web — Merchant portal & Mini-App host
+FROM node:20-alpine
+WORKDIR /app
+COPY package.json pnpm-lock.yaml* ./
+RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile --filter @kpay/merchant-pos-web
+COPY apps/merchant-pos-web ./apps/merchant-pos-web
+ENV VITE_API_BASE_URL=http://localhost:8080
+RUN pnpm --filter @kpay/merchant-pos-web build
+RUN npm install -g serve
+ENV PORT=3000
+EXPOSE 3000
+CMD ["serve", "-s", "apps/merchant-pos-web/dist", "-l", "3000"]

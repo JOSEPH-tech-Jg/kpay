@@ -1,0 +1,12 @@
+# Dockerfile.gateway — Edge API gateway & rate limiter
+FROM node:20-alpine
+WORKDIR /app
+RUN apk add --no-cache python3 make g++
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
+RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile --filter @kpay/api-gateway...
+COPY services/api-gateway ./services/api-gateway
+COPY packages ./packages
+RUN pnpm --filter @kpay/api-gateway build
+ENV PORT=8080
+EXPOSE 8080
+CMD ["node", "services/api-gateway/dist/server.js"]

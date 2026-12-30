@@ -1,0 +1,14 @@
+{
+  "name": "kpay-demo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KPay local demo server for investor testing on localhost",
+  "main": "demo-server.js",
+  "scripts": {
+    "start": "node demo-server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

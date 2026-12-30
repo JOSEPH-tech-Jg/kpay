@@ -1,0 +1,129 @@
+kpay/
+├── .github/
+│   └── workflows/
+│       ├── ci-test-lint.yml                 # Automated unit, integration & security checks
+│       └── deploy-prod.yml                  # Zero-downtime container deployment
+├── infrastructure/
+│   ├── docker/
+│   │   ├── Dockerfile.gateway               # Edge API gateway & rate limiter
+│   │   ├── Dockerfile.ledger                # Core double-entry settlement engine
+│   │   ├── Dockerfile.rails                 # M-Pesa / Airtel / PesaLink connector worker
+│   │   └── Dockerfile.web                   # Merchant portal & Mini-App host
+│   ├── nginx/
+│   │   └── nginx.conf                       # TLS termination, mTLS for telecom callbacks
+│   └── terraform/
+│       ├── main.tf                          # Cloud VPC, managed Postgres, Redis cluster
+│       └── secrets.tf                       # KMS / Vault secret injection
+├── packages/
+│   ├── shared-types/                        # End-to-end TypeScript contracts & Zod schemas
+│   │   ├── src/
+│   │   │   ├── ledger.types.ts              # Journal entry, account & currency types
+│   │   │   ├── payment-rails.types.ts       # Daraja, Airtel, PesaLink, QR payload specs
+│   │   │   ├── miniapp-sdk.types.ts         # Host-to-MiniApp bridge RPC definitions
+│   │   │   └── index.ts
+│   │   └── package.json
+│   ├── crypto-security/                     # Tokenization, HMAC verification & PII encryption
+│   │   ├── src/
+│   │   │   ├── qr-signer.ts                 # EMVCo-compliant dynamic QR payload signing
+│   │   │   ├── nfc-token.ts                 # Host-Based Card Emulation (HCE) ephemeral tokens
+│   │   │   ├── idempotency.ts               # Deterministic idempotency key hashing
+│   │   │   └── kms-encrypt.ts               # AES-256-GCM field-level encryption (National ID/PIN)
+│   │   └── package.json
+│   └── miniapp-bridge-sdk/                  # SDK third-party Kenyan devs install to build Mini-Apps
+│       ├── src/
+│       │   ├── bridge.ts                    # PostMessage / WebView RPC client
+│       │   ├── pay.ts                       # One-tap in-app checkout trigger
+│       │   ├── auth.ts                      # Scoped OAuth user profile & phone consent
+│       │   └── index.ts
+│       └── package.json
+├── services/
+│   ├── api-gateway/                         # Edge routing, auth, rate limiting & webhook ingress
+│   │   ├── src/
+│   │   │   ├── middleware/
+│   │   │   │   ├── auth-jwt.ts              # Short-lived JWT + biometric device binding
+│   │   │   │   ├── idempotency-guard.ts     # Redis distributed lock preventing double-spend
+│   │   │   │   ├── rate-limiter.ts          # Sliding-window IP & MSISDN throttling
+│   │   │   │   └── telecom-ip-whitelist.ts  # Strict Safaricom/Airtel callback IP verification
+│   │   │   ├── routes/
+│   │   │   │   ├── v1/
+│   │   │   │   │   ├── checkout.routes.ts   # Dynamic QR, NFC tap, STK Push initiation
+│   │   │   │   │   ├── wallet.routes.ts     # P2P instant transfers, balance, statements
+│   │   │   │   │   ├── merchant.routes.ts   # Till/Paybill onboarding, POS terminals, splits
+│   │   │   │   │   └── miniapps.routes.ts   # Mini-App registry, manifest verification & permissions
+│   │   │   │   └── webhooks/
+│   │   │   │       ├── mpesa.webhook.ts     # Daraja STK, C2B & B2C async callbacks
+│   │   │   │       ├── airtel.webhook.ts    # Airtel Money async callbacks
+│   │   │   │       └── pesalink.webhook.ts  # Instant interbank clearing callbacks
+│   │   │   └── server.ts
+│   │   └── package.json
+│   ├── ledger-engine/                       # Immutable double-entry accounting core (ACID)
+│   │   ├── prisma/
+│   │   │   ├── schema.prisma                # Accounts, JournalEntries, Postings, Holds, Audits
+│   │   │   └── migrations/
+│   │   ├── src/
+│   │   │   ├── core/
+│   │   │   │   ├── double-entry.service.ts  # Atomic debit/credit posting (sum must equal 0)
+│   │   │   │   ├── escrow-hold.service.ts   # Two-phase commit: reserve funds -> settle/release
+│   │   │   │   ├── fee-engine.service.ts    # Sub-percent micro-fee & excise duty calculator
+│   │   │   │   └── reconciliation.worker.ts # Automated nightly/hourly trust-account matching
+│   │   │   └── index.ts
+│   │   └── package.json
+│   ├── payment-rails-adapter/               # Unified abstraction over Kenyan & cross-border rails
+│   │   ├── src/
+│   │   │   ├── adapters/
+│   │   │   │   ├── daraja.adapter.ts        # Safaricom OAuth cache, STK Push, B2B, C2B, Ratiba
+│   │   │   │   ├── airtel.adapter.ts        # Airtel Money collection & disbursement
+│   │   │   │   ├── pesalink.adapter.ts      # Instant bank-to-wallet & wallet-to-bank ISO 20022
+│   │   │   │   ├── qr-emvco.adapter.ts      # Static & dynamic interoperable QR generator/parser
+│   │   │   │   └── crossborder.adapter.ts   # KES <-> RMB / USD stablecoin & Alipay+ bridge
+│   │   │   ├── queue/
+│   │   │   │   ├── settlement.consumer.ts   # BullMQ / Redis retry worker with exponential backoff
+│   │   │   │   └── dead-letter.handler.ts   # Alerts & manual review queue for stuck telecom txns
+│   │   │   └── index.ts
+│   │   └── package.json
+│   └── risk-compliance-service/             # Real-time fraud scoring, KYC/AML & KRA tax hooks
+│       ├── src/
+│       │   ├── kyc/
+│       │   │   └── iprs-verify.service.ts   # National ID / KRA PIN verification pipeline
+│       │   ├── fraud/
+│       │   │   └── velocity-engine.ts       # SIM-swap detection, device fingerprint & anomaly rules
+│       │   └── tax/
+│       │       └── etims-receipt.service.ts # Automated KRA eTIMS digital tax receipt payload builder
+│       └── package.json
+├── apps/
+│   ├── consumer-mobile-app/                 # React Native / Expo Super-App (iOS & Android)
+│   │   ├── src/
+│   │   │   ├── screens/
+│   │   │   │   ├── HomeWalletScreen.tsx     # Instant balance, quick send, transaction feed
+│   │   │   │   ├── ScannerScreen.tsx        # Sub-300ms camera QR scanner + merchant barcode display
+│   │   │   │   ├── NfcTapScreen.tsx         # Offline/online HCE tap-to-pay screen
+│   │   │   │   └── MiniAppContainer.tsx     # Sandboxed WebView host injecting miniapp-bridge-sdk
+│   │   │   ├── offline/
+│   │   │   │   └── offline-queue.ts         # Encrypted local queue + USSD fallback trigger
+│   │   │   └── App.tsx
+│   │   └── package.json
+│   ├── merchant-pos-web/                    # Web & Tablet POS + Analytics Dashboard (React + Vite)
+│   │   ├── src/
+│   │   │   ├── pages/
+│   │   │   │   ├── CounterCheckout.tsx      # Generates dynamic cart QR & triggers STK/NFC
+│   │   │   │   ├── LiveSettlements.tsx      # Real-time unified feed (M-Pesa + Airtel + QR + Bank)
+│   │   │   │   ├── MiniAppStudio.tsx        # Self-serve portal for merchants to publish Mini-Apps
+│   │   │   │   └── ComplianceTax.tsx        # Automated eTIMS receipts & CSV/accounting exports
+│   │   │   └── main.tsx
+│   │   └── package.json
+│   └── sample-miniapp-restaurant/           # Reference Mini-App (scan table QR -> order -> 1-tap pay)
+│       ├── manifest.json                    # App ID, requested scopes, webhook URL
+│       ├── src/
+│       │   └── App.tsx
+│       └── package.json
+├── tests/
+│   ├── integration/
+│   │   ├── idempotency-burst.test.ts        # Simulates 500 concurrent duplicate Daraja callbacks
+│   │   ├── double-entry-invariant.test.ts   # Proves ledger debits always equal credits under load
+│   │   └── qr-checkout-e2e.test.ts          # End-to-end dynamic QR creation -> scan -> settlement
+│   └── load/
+│       └── k6-spike-test.js                 # Stress-testing 5,000 TPS checkout spikes
+├── .env.example
+├── docker-compose.yml
+├── package.json                             # Turborepo / pnpm workspace root
+└── README.md

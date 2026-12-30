@@ -1,0 +1,31 @@
+{
+  "name": "@kpay/miniapp-bridge-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SDK third-party Kenyan developers install to build KPay Mini-Apps (PostMessage / WebView RPC client, one-tap checkout, OAuth consent).",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs,esm --dts --clean --splitting",
+    "dev": "tsup src/index.ts --format cjs,esm --dts --watch",
+    "lint": "eslint src --ext .ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kpay/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "tsup": "^8.2.0",
+    "typescript": "^5.5.0",
+    "vitest": "^1.6.0"
+  }
+}

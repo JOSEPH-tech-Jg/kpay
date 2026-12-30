@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "KPay",
+    "slug": "kpay",
+    "version": "1.0.0",
+    "owner": "kpay",
+    "platforms": ["ios", "android", "web"],
+    "android": {
+      "package": "com.kpay.app",
+      "permissions": [
+        "CAMERA",
+        "NFC",
+        "INTERNET"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.kpay.app",
+      "usesNonExemptEncryption": false
+    },
+    "plugins": [
+      "expo-camera",
+      "expo-barcode-scanner"
+    ]
+  }
+}

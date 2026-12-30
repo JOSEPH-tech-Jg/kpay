@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>KPay — Super App for Kenya</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --kpay-blue: #0ea5e9;
+    --kpay-blue-dark: #0284c7;
+    --kpay-green: #10b981;
+    --kpay-red: #ef4444;
+    --kpay-amber: #f59e0b;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--text); }
+  a { text-decoration: none; color: inherit; }
+
+  /* Top bar */
+  .topbar { background: var(--kpay-blue); color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+  .topbar .left { display: flex; align-items: center; gap: 10px; }
+  .topbar .logo { font-weight: 800; font-size: 18px; letter-spacing: 0.5px; }
+  .topbar .right { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+  .topbar .clock { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+  /* Search */
+  .searchbar { background: #fff; border-bottom: 1px solid var(--border); padding: 12px 16px; }
+  .searchbar input { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: #f1f5f9; font-size: 14px; }
+  .searchbar input:focus { outline: 2px solid var(--kpay-blue); }
+
+  /* Services grid (Alipay style) */
+  .services { padding: 16px; background: var(--bg); }
+  .services h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .service-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .svc { background: var(--card); border-radius: 14px; padding: 16px 10px; text-align: center; border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; }
+  .svc:hover { border-color: var(--kpay-blue); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(14,165,233,0.15); }
+  .svc-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; font-size: 22px; }
+  .svc.wallet .svc-icon { background: #fef3c7; color: #d97706; }
+  .svc.finance .svc-icon { background: #dcfce7; color: #15803d; }
+  .svc.bill .svc-icon { background: #dbeafe; color: #1d4ed8; }
+  .svc.transfer .svc-icon { background: #fce7f3; color: #be185d; }
+  .svc.credit .svc-icon { background: #ffe4e6; color: #9f1239; }
+  .svc.invest .svc-icon { background: #e0e7ff; color: #4338ca; }
+  .svc.escrow .svc-icon { background: #fef2f2; color: #991b1b; }
+  .svc.green .svc-icon { background: #ccfbf1; color: #115e59; }
+  .svc-label { font-size: 12px; font-weight: 600; color: var(--text); }
+  .svc-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* Wallet banner */
+  .wallet-banner { background: linear-gradient(135deg, var(--kpay-blue) 0%, var(--kpay-blue-dark) 100%); color: #fff; border-radius: 18px; padding: 24px 20px; margin: 0 16px 16px; box-shadow: 0 8px 24px rgba(14,165,233,0.3); }
+  .wallet-banner h2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+  .wallet-balance { font-size: 34px; font-weight: 800; margin-bottom: 4px; }
+  .wallet-sub { opacity: 0.9; font-size: 13px; }
+  .pockets { display: flex; gap: 10px; margin-top: 14px; overflow-x: auto; }
+  .acct-pocket { background: rgba(255,255,255,0.15); border-radius: 12px; padding: 10px 14px; min-width: 150px; backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.2); }
+  .acct-type { font-size: 11px; opacity: 0.8; text-transform: uppercase; }
+  .acct-balance { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  .acct-currency { font-size: 11px; opacity: 0.7; margin-top: 2px; }
+
+  /* Section cards */
+  .card { background: var(--card); border-radius: 16px; border: 1px solid var(--border); margin: 0 16px 16px; overflow: hidden; }
+  .card-header { padding: 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .card-body { padding: 16px; }
+  .btn { background: var(--kpay-blue); color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .btn:hover { background: var(--kpay-blue-dark); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-outline { background: transparent; color: var(--kpay-blue); border: 1px solid var(--kpay-blue); }
+  .btn-outline:hover { background: rgba(14,165,233,0.1); }
+  .btn-danger { background: var(--kpay-red); }
+  .btn-success { background: var(--kpay-green); }
+
+  /* Form inputs */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .form-full { margin-bottom: 12px; }
+  input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; }
+  input:focus, select:focus { outline: 2px solid var(--kpay-blue); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+  td { padding: 10px; border-bottom: 1px solid #f1f5f9; }
+  tr:hover { background: #f8fafc; }
+
+  /* Badges */
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+  .badge.completed { background: #dcfce7; color: #15803d; }
+  .badge.pending { background: #fef9c3; color: #854d0e; }
+  .badge.initiated { background: #bfdbfe; color: #1d4ed8; }
+  .badge.held { background: #fef3c7; color: #d97706; }
+  .badge.released { background: #dbeafe; color: #1d4ed8; }
+  .badge.unpaid { background: #fecaca; color: #991b1b; }
+  .badge.paid { background: #dcfce7; color: #15803d; }
+  .badge.score-excellent { background: #dcfce7; color: #15803d; }
+  .badge.score-good { background: #fef9c3; color: #854d0e; }
+  .text-green { color: #15803d; font-weight: 700; }
+  .text-red { color: #dc2626; font-weight: 700; }
+
+  /* Mini app cards */
+  .miniapp-list { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+  .miniapp-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; width: 150px; padding: 12px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .miniapp-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .miniapp-card.wallet .miniapp-icon { background: #fef3c7; color: #d97706; }
+  .miniapp-card.finance .miniapp-icon { background: #dcfce7; color: #15803d; }
+  .miniapp-card.transport .miniapp-icon { background: #dbeafe; color: #1d4ed8; }
+  .miniapp-card.shopping .miniapp-icon { background: #fce7f3; color: #be185d; }
+  .miniapp-card.education .miniapp-icon { background: #e0e7ff; color: #4338ca; }
+  .miniapp-card.lending .miniapp-icon { background: #ffe4e6; color: #9f1239; }
+  .miniapp-name { font-weight: 700; font-size: 13px; line-height: 1.2; }
+  .miniapp-cat { font-size: 11px; color: var(--muted); }
+
+  /* Bottom nav (Alipay style) */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0; z-index: 200; }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px; cursor: pointer; min-width: 60px; }
+  .nav-item.active { color: var(--kpay-blue); }
+  .nav-item svg, .nav-item .icon { font-size: 22px; margin-bottom: 2px; }
+
+  /* Hidden sections */
+  .section { padding-bottom: 90px; display: none; }
+  .section.active { display: block; }
+  .hidden { display: none !important; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 10px; color: #fff; font-weight: 600; font-size: 13px; z-index: 300; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .toast.hidden { display: none; }
+  .toast.error { background: var(--kpay-red); }
+  .toast:not(.error) { background: var(--kpay-green); }
+
+  /* Stat chips */
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; }
+  .stat-val { font-size: 20px; font-weight: 800; }
+  .stat-lab { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* Credit score visual */
+  .score-ring { width: 140px; height: 140px; border-radius: 50%; border: 8px solid #e2e8f0; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; position: relative; }
+  .score-ring .score-text { font-size: 32px; font-weight: 800; }
+  .score-ring .score-sub { font-size: 11px; color: var(--muted); text-align: center; margin-top: 2px; }
+
+  .green-stats { display: flex; gap: 16px; justify-content: center; margin-top: 16px; }
+  .green-stat { text-align: center; }
+  .green-stat .num { font-size: 20px; font-weight: 800; color: var(--kpay-green); }
+  .green-stat .lab { font-size: 11px; color: var(--muted); }
+
+  .feature-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .feature-item { display: flex; align-items: center; gap: 10px; padding: 10px; background: #f8fafc; border-radius: 10px; font-size: 13px; }
+  .feature-item .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--kpay-green); }
+
+  @media (max-width: 640px) {
+    .service-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .svc { padding: 12px 6px; }
+    .svc-icon { width: 38px; height: 38px; font-size: 18px; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="left">
+    <div class="logo">💳 KPAY</div>
+  </div>
+  <div class="right">
+    <div id="userKyc">KYC: full</div>
+    <div id="clock" class="clock">--:--</div>
+  </div>
+</div>
+
+<!-- Search -->
+<div class="searchbar">
+  <input type="text" placeholder="Search bills, mini-apps, contacts..." />
+</div>
+
+<!-- Services Grid -->
+<div class="services">
+  <h2>Services</h2>
+  <div class="service-grid">
+    <div class="svc wallet" onclick="showSection(event, 'wallet')">
+      <div class="svc-icon">💰</div>
+      <div class="svc-label">Wallet</div>
+      <div class="svc-desc">Spend & Save</div>
+    </div>
+    <div class="svc transfer" onclick="showSection(event, 'transfer')">
+      <div class="svc-icon">🔄</div>
+      <div class="svc-label">Transfer</div>
+      <div class="svc-desc">P2P Send</div>
+    </div>
+    <div class="svc finance" onclick="showSection(event, 'credit')">
+      <div class="svc-icon">📊</div>
+      <div class="svc-label">Credit</div>
+      <div class="svc-desc">Kesha Score</div>
+    </div>
+    <div class="svc invest" onclick="showSection(event, 'wealth')">
+      <div class="svc-icon">📈</div>
+      <div class="svc-label">Invest</div>
+      <div class="svc-desc">Kesha Fund</div>
+    </div>
+    <div class="svc bill" onclick="showSection(event, 'bills')">
+      <div class="svc-icon">🧾</div>
+      <div class="svc-label">Bills</div>
+      <div class="svc-desc">KPLC & Water</div>
+    </div>
+    <div class="svc qr" onclick="showSection(event, 'qr')">
+      <div class="svc-icon">📱</div>
+      <div class="svc-label">QR</div>
+      <div class="svc-desc">Pay & Collect</div>
+    </div>
+    <div class="svc escrow" onclick="showSection(event, 'escrow')">
+      <div class="svc-icon">🤝</div>
+      <div class="svc-label">Escrow</div>
+      <div class="svc-desc">Safe Trade</div>
+    </div>
+    <div class="svc green" onclick="showSection(event, 'green')">
+      <div class="svc-icon">🌳</div>
+      <div class="svc-label">Green</div>
+      <div class="svc-desc">Carbon Points</div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- ============ WALLET SECTION ============ -->
+<div id="wallet" class="section active">
+  <div class="wallet-banner">
+    <h2 id="userName">Welcome</h2>
+    <div id="userPhone" class="wallet-sub"></div>
+    <div class="wallet-balance" id="totalBalance">KES 0.00</div>
+    <div class="wallet-sub">Total across all pockets</div>
+    <div class="pockets" id="pockets"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Quick Actions</div><div></div></div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-full">
+          <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Top-up Amount (KES)</label>
+          <input type="number" id="topupAmount" placeholder="e.g. 1000" />
+        </div>
+        <div class="form-full">
+          <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Rail</label>
+          <select id="topupRail"><option>mpesa</option><option>airtel</option><option>pesalink</option></select>
+        </div>
+      </div>
+      <button class="btn" onclick="doTopup()">Top-up Wallet</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Transaction History</div><div><span id="txCount">0</span> transactions</div></div>
+    <div class="card-body">
+      <table>
+        <thead><tr><th>Time</th><th>Reference</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody id="statementBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TRANSFER SECTION ============ -->
+<div id="transfer" class="section">
+  <div class="card">
+    <div class="card-header"><div class="card-title">P2P Instant Transfer</div><div></div></div>
+    <div class="card-body">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Send money instantly to any KPay user by phone number.</p>
+      <div class="form-full">
+        <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Recipient Phone (254XXXXXXXXXX)</label>
+        <input type="tel" id="transferPhone" placeholder="254700000002" />
+      </div>
+      <div class="form-full">
+        <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Amount (KES)</label>
+        <input type="number" id="transferAmount" placeholder="500" />
+      </div>
+      <div class="form-full">
+        <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Description</label>
+        <input type="text" id="transferDesc" placeholder="Dinner split" />
+      </div>
+      <button class="btn" onclick="doTransfer()">Send Money</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CREDIT SCORE SECTION ============ -->
+<div id="credit" class="section">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Kesha Credit Score</div><div></div></div>
+    <div class="card-body" style="text-align:center;">
+      <div class="score-ring">
+        <div>
+          <div class="score-text" id="creditScore">--</div>
+          <div class="score-sub" id="creditLevel">--</div>
+        </div>
+      </div>
+      <div class="badge" id="creditBadge">--</badge>
+      <div class="stat-grid" style="justify-content:center;">
+        <div class="stat">
+          <div class="stat-val" id="maxLoan">--</div>
+          <div class="stat-lab">Max Loan Offer</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="loanRate">--</div>
+          <div class="stat-lab">Interest Rate</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ WEALTH SECTION ============ -->
+<div id="wealth" class="section">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Kesha Fund (Money Market)</div><div></div></div>
+    <div class="card-body">
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="stat-val" id="fundValue">--</div>
+          <div class="stat-lab">Total Value</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="fundUnits">--</div>
+          <div class="stat-lab">Fund Units</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="fundYield">--</div>
+          <div class="stat-lab">Daily Yield (KES)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="fundReturn">--</div>
+          <div class="stat-lab">Annualized Return</div>
+        </div>
+      </div>
+      <div class="form-full" style="margin-top:16px;">
+        <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Invest Amount (KES)</label>
+        <input type="number" id="investAmount" placeholder="1000" />
+      </div>
+      <button class="btn" onclick="doInvest()">Invest in Kesha Fund</button>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;">Projected return: 9.2% p.a. &bull; Daily compounding &bull; Instant redemption</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ BILLS SECTION ============ -->
+<div id="bills" class="section">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Bill Payments</div><div></div></div>
+    <div class="card-body">
+      <table>
+        <thead><tr><th>Provider</th><th>Type</th><th>Amount</th><th>Due Date</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="billsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ QR SECTION ============ -->
+<div id="qr" class="section">
+  <div class="card">
+    <div class="card-header"><div class="card-title">QR Payments</div><div></div></div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-full">
+          <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Amount (KES)</label>
+          <input type="number" id="qrAmount" placeholder="1250" />
+        </div>
+        <div class="form-full"></div>
+      </div>
+      <button class="btn" onclick="genQr()">Generate Dynamic QR</button>
+      <div id="qrResult" class="hidden" style="margin-top:16px;background:#f0fdf4;border:1px solid #86efac;border-radius:12px;padding:16px;">
+        <div style="font-size:12px;color:#15803d;font-weight:700;margin-bottom:8px;">QR Ready for Customer Scan</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">QR ID: <span id="qrId">--</span></div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Amount: <span id="qrAmountDisplay">--</span></div>
+        <div style="background:#fff;padding:12px;border-radius:8px;font-family:monospace;font-size:11px;word-break:break-all;" id="qrPayload"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-header"><div class="card-title">M-Pesa STK Push</div><div></div></div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-full">
+          <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Phone</label>
+          <input type="tel" id="stkPhone" placeholder="254700000000" />
+        </div>
+        <div class="form-full">
+          <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Amount</label>
+          <input type="number" id="stkAmount" placeholder="1000" />
+        </div>
+      </div>
+      <button class="btn btn-success" onclick="doStk()">Trigger STK Push</button>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;">Sandbox simulation &bull; M-Pesa callback arrives in ~3 seconds</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ESCROW SECTION ============ -->
+<div id="escrow" class="section">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Escrow — Safe Trade</div><div></div></div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-full">
+          <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Amount (KES)</label>
+          <input type="number" id="escrowAmount" placeholder="5000" />
+        </div>
+        <div class="form-full">
+          <label style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px;display:block;">Description</label>
+          <input type="text" id="escrowDesc" placeholder="Electronics purchase" />
+        </div>
+      </div>
+      <button class="btn" onclick="createEscrow()">Create Escrow Deal</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;">
+    <div class="card-header"><div class="card-title">Active Escrow Deals</div><div></div></div>
+    <div class="card-body">
+      <table>
+        <thead><tr><th>Description</th><th>Amount</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="escrowBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ GREEN SECTION ============ -->
+<div id="green" class="section">
+  <div class="card" style="text-align:center;">
+    <div class="card-body">
+      <div style="font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:16px;">Kesha Green — Your Carbon Footprint</div>
+      <div class="green-stats">
+        <div class="green-stat"><div class="num" id="greenPoints">0</div><div class="lab">Green Points</div></div>
+        <div class="green-stat"><div class="num" id="greenTrees">0</div><div class="lab">Trees Planted</div></div>
+        <div class="green-stat"><div class="num" id="greenCarbon">0kg</div><div class="lab">CO2 Saved</div></div>
+      </div>
+      <div class="feature-list" style="margin-top:24px;">
+        <div class="feature-item"><div class="dot"></div><span>QR payments earn green points</span></div>
+        <div class="feature-item"><div class="dot"></div><span>700 points = 1 real tree planted</span></div>
+        <div class="feature-item"><div class="dot"></div><span>Track your carbon savings</span></div>
+        <div class="feature-item"><div class="dot"></div><span>Redeem points for rewards</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MINI-APPS SECTION ============ -->
+<div id="miniapps" class="section">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Mini-App Store</div><div></div></div>
+    <div class="card-body">
+      <div class="miniapp-list" id="miniAppsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETTLEMENTS SECTION (Merchant) ============ -->
+<div id="settlements" class="section">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Live Settlements Feed</div><div></div></div>
+    <div class="card-body">
+      <table>
+        <thead><tr><th>Time</th><th>Rail</th><th>Customer</th><th>Amount (KES)</th><th>Status</th></tr></thead>
+        <tbody id="settlementsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ADMIN SECTION ============ -->
+<div id="admin" class="section">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Admin Overview</div><div></div></div>
+    <div class="card-body">
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-val" id="adminUsers">--</div><div class="stat-lab">Total Users</div></div>
+        <div class="stat"><div class="stat-val" id="adminTxns">--</div><div class="stat-lab">Total Transactions</div></div>
+        <div class="stat"><div class="stat-val" id="adminVolume">--</div><div class="stat-lab">Total Volume (KES)</div></div>
+        <div class="stat"><div class="stat-val" id="adminUptime">--</div><div class="stat-lab">Server Uptime</div></div>
+      </div>
+      <div class="feature-list" style="margin-top:24px;">
+        <div class="feature-item"><div class="dot"></div><span>Wallet engine: running</span></div>
+        <div class="feature-item"><div class="dot"></div><span>Double-entry ledger: active</span></div>
+        <div class="feature-item"><div class="dot"></div><span>WebSocket live updates: connected</span></div>
+        <div class="feature-item"><div class="dot"></div><span>Mini-App SDK: embedded</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="showSection(event, 'wallet')"><div class="icon">💰</div>Wallet</div>
+  <div class="nav-item" onclick="showSection(event, 'transfer')"><div class="icon">🔄</div>Transfer</div>
+  <div class="nav-item" onclick="showSection(event, 'credit')"><div class="icon">📊</div>Credit</div>
+  <div class="nav-item" onclick="showSection(event, 'wealth')"><div class="icon">📈</div>Invest</div>
+  <div class="nav-item" onclick="showSection(event, 'bills')"><div class="icon">🧾</div>Bills</div>
+  <div class="nav-item" onclick="showSection(event, 'qr')"><div class="icon">📱</div>QR</div>
+  <div class="nav-item" onclick="showSection(event, 'green')"><div class="icon">🌳</div>Green</div>
+  <div class="nav-item" onclick="showSection(event, 'admin')"><div class="icon">⚙️</div>Admin</div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
